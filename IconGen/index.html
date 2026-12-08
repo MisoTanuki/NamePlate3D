@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ネームプレート用 画像切り抜き</title>
+<style>
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "MS PGothic", "MS Pゴシック", "Hiragino Kaku Gothic ProN", sans-serif; background-color: #8fb8dd; background-image: radial-gradient(rgba(255,255,255,.35) 2px, transparent 2.6px); background-size: 22px 22px; color: #222222; }
+  #ui { max-width: 920px; margin: 0 auto; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; background: #ffffff; border-left: 3px double #4a86c8; border-right: 3px double #4a86c8; }
+  #hd { max-width: 920px; margin: 0 auto; padding: 10px 14px 0; background: #ffffff; border-left: 3px double #4a86c8; border-right: 3px double #4a86c8; }
+  #hd h1 { font-size: 22px; margin: 0; text-align: center; background: linear-gradient(#7fb2e5, #4a86c8); color: #ffffff; padding: 12px 8px; border: 2px solid #2f5e8f; text-shadow: 1px 1px 2px #2f5e8f; letter-spacing: 1px; }
+  #hd h1::before { content: "★ "; }
+  #hd h1::after { content: " ★"; }
+  #ui label { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  #ui input[type="text"] { font-size: 14px; padding: 4px 6px; width: 200px; border: 1px solid #7fa8cf; border-radius: 3px; }
+  #ui input[type="range"] { width: 180px; }
+  #ui button { font-size: 14px; padding: 5px 16px; cursor: pointer; border: 1px solid #4a86c8; border-radius: 4px; background: linear-gradient(#ffffff, #d6e6f5); color: #003366; }
+  #ui button:hover { background: linear-gradient(#ffffff, #bcd6f2); }
+  #fileName { font-size: 13px; color: #006400; }
+  #stage { max-width: 920px; margin: 0 auto; padding: 16px; display: flex; justify-content: center; background: #ffffff; border-left: 3px double #4a86c8; border-right: 3px double #4a86c8; border-bottom: 3px double #4a86c8; }
+  #cv { width: min(88vw, 520px); height: auto; background: #fff; border: 1px solid #7fa8cf; touch-action: none; cursor: grab; }
+  #cv:active { cursor: grabbing; }
+</style>
+</head>
+<body>
+<div id="hd"><h1>ネームプレート用 画像切り抜き</h1></div>
+<div id="ui">
+  <label>画像<input type="file" id="imgIn" accept="image/*"></label>
+  <label>ユーザーネーム<input type="text" id="userName" placeholder="保存ファイル名になる"></label>
+  <label>拡大<input type="range" id="zoom" min="100" max="400" value="100"></label>
+  <button id="rotBtn" type="button">90°回転</button>
+  <button id="resetBtn" type="button">リセット</button>
+  <button id="dlBtn" type="button">PNGで保存</button>
+  <span id="fileName"></span>
+</div>
+<div id="stage">
+  <canvas id="cv" width="750" height="750"></canvas>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const D = 750, R = D / 2;
+// 紙は Φ63.5 を 750px とする。枠が付くため、実際に見える表示領域は Φ59 の円
+const BH = R * 59 / 63.5; // 左右カット幅 59mm の半幅(px)
+const VR = R * 59 / 63.5; // 表示領域 Φ59 の半径(px)
+
+let img = null, baseName = "image";
+let s = 1, sMin = 1, ox = 0, oy = 0; // 表示倍率と左上位置（canvas座標）
+
+function truncSub(c) {
+  const dy = Math.sqrt(R * R - BH * BH);
+  const aB = Math.atan2(dy, -BH), aC = Math.atan2(dy, BH);
+  const aD = Math.atan2(-dy, BH), aA = Math.atan2(-dy, -BH);
+  c.moveTo(R - BH, R - dy);
+  c.lineTo(R - BH, R + dy);
+  c.arc(R, R, R, aB, aC, true);
+  c.lineTo(R + BH, R - dy);
+  c.arc(R, R, R, aD, aA, true);
+  c.closePath();
+}
+function normalize() {
+  if (!img) return;
+  // 拡大の基準は真ん中の円（表示領域Φ59）：この円を画像が覆う範囲まで
+  s = Math.min(Math.max(s, sMin), sMin * 4);
+  ox = Math.min(R - VR, Math.max(R + VR - img.width * s, ox));
+  oy = Math.min(R - VR, Math.max(R + VR - img.height * s, oy));
+}
+function draw() {
+  ctx.clearRect(0, 0, D, D);
+  if (img) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(s, s);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+  // 表示領域（Φ59円）の外側を暗くする
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, D, D);
+  ctx.arc(R, R, VR, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.fill("evenodd");
+  ctx.restore();
+  // 紙の範囲：フル円と切り取り形を薄く、表示領域Φ59をシアンで
+  ctx.beginPath();
+  ctx.arc(R, R, R - 1, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(0,0,0,0.25)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  truncSub(ctx);
+  ctx.strokeStyle = "rgba(0,0,0,0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(R, R, VR, 0, Math.PI * 2);
+  ctx.strokeStyle = "#00FFFF";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+function resetView() {
+  if (!img) return;
+  // 真ん中の円（Φ59）にちょうど合う大きさを 100% とする
+  sMin = Math.max(VR * 2 / img.width, VR * 2 / img.height);
+  s = sMin;
+  ox = R - img.width * s / 2;
+  oy = R - img.height * s / 2;
+  $("zoom").value = 100;
+  normalize();
+  draw();
+}
+function loadImageFile(f) {
+  if (!f) return;
+  baseName = f.name ? f.name.replace(/\.[^.]+$/, "") : "image";
+  $("fileName").textContent = f.name;
+  const url = URL.createObjectURL(f);
+  const im = new Image();
+  im.onload = () => { img = im; resetView(); };
+  im.src = url;
+}
+$("imgIn").addEventListener("change", e => loadImageFile(e.target.files[0]));
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith("image/")) loadImageFile(f);
+});
+// ペースト（Ctrl+V）でも画像を入れる。テキストのペーストは邪魔しない
+window.addEventListener("paste", e => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const it of items) {
+    if (it.type.startsWith("image/")) {
+      const f = it.getAsFile();
+      if (f) { e.preventDefault(); loadImageFile(f); }
+      return;
+    }
+  }
+});
+
+// ドラッグで移動
+let drag = null;
+cv.addEventListener("pointerdown", e => {
+  drag = { x: e.clientX, y: e.clientY };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener("pointermove", e => {
+  if (!drag || !img) return;
+  const k = D / cv.getBoundingClientRect().width;
+  ox += (e.clientX - drag.x) * k;
+  oy += (e.clientY - drag.y) * k;
+  drag = { x: e.clientX, y: e.clientY };
+  normalize();
+  draw();
+});
+cv.addEventListener("pointerup", () => { drag = null; });
+cv.addEventListener("pointercancel", () => { drag = null; });
+
+// ホイール／スライダーで拡大（中心基準）
+function zoomTo(ns) {
+  if (!img) return;
+  const px = (R - ox) / s, py = (R - oy) / s;
+  s = ns;
+  ox = R - px * s;
+  oy = R - py * s;
+  normalize();
+  $("zoom").value = Math.round(s / sMin * 100);
+  draw();
+}
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (!img) return;
+  zoomTo(s * Math.exp(-e.deltaY * 0.0012));
+}, { passive: false });
+$("zoom").addEventListener("input", () => { if (img) zoomTo(sMin * $("zoom").value / 100); });
+$("resetBtn").addEventListener("click", resetView);
+// 90°回転：回転後の画像を新しいキャンバスに焼き込んで差し替える（押すたびに時計回り90°）
+$("rotBtn").addEventListener("click", () => {
+  if (!img) return;
+  const c = document.createElement("canvas");
+  c.width = img.height; c.height = img.width;
+  const x = c.getContext("2d");
+  x.translate(c.width / 2, c.height / 2);
+  x.rotate(Math.PI / 2);
+  x.drawImage(img, -img.width / 2, -img.height / 2);
+  img = c;
+  resetView();
+});
+
+// 保存：フル円 750×750 PNG を普通にダウンロードする
+$("dlBtn").addEventListener("click", () => {
+  if (!img) return;
+  const nm = $("userName").value.trim();
+  if (!nm) { // 名前なしで保存しようとしたら怒る
+    alert("名前が付いていません。ユーザーネームを入力してから保存してください。");
+    $("userName").focus();
+    $("userName").style.outline = "3px solid #e5484d";
+    setTimeout(() => { $("userName").style.outline = ""; }, 1600);
+    return;
+  }
+  const out = document.createElement("canvas");
+  out.width = D; out.height = D;
+  const octx = out.getContext("2d");
+  octx.translate(ox, oy);
+  octx.scale(s, s);
+  octx.drawImage(img, 0, 0);
+  out.toBlob(b => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = nm + ".png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, "image/png");
+});
+
+draw();
+</script>
+</body>
+</html>
