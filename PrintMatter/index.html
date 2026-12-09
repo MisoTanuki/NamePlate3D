@@ -25,6 +25,8 @@
   input[type="text"], select { font-size: 14px; padding: 3px 5px; border-radius: 3px; border: 1px solid #7fa8cf; background: #fff; color: #000; }
   input[type="number"] { width: 70px; font-size: 14px; padding: 3px 5px; border-radius: 0; border: 1px solid #767676; }
   input[type="color"] { width: 46px; height: 30px; border: none; background: none; padding: 0; }
+  .colorPair { display: flex; align-items: center; gap: 6px; }
+  .hexIn { width: 86px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; }
   input[type="range"] { width: 110px; }
   #nameIn { font-size: 18px; width: 280px; }
   button { font-size: 14px; padding: 5px 16px; border-radius: 4px; border: 1px solid #4a86c8; background: linear-gradient(#ffffff, #d6e6f5); color: #003366; cursor: pointer; }
@@ -115,8 +117,8 @@
           <option value="2L">2L（2枚に分割）</option>
         </select>
       </label>
-      <label>背景色<input type="color" id="bgCol" value="#1b1b22"></label>
-      <label>文字色<input type="color" id="txCol" value="#ffd700"></label>
+      <label>背景色<span class="colorPair"><input type="color" id="bgCol" value="#1b1b22"><input type="text" class="hexIn" id="bgHex" value="#1B1B22" spellcheck="false" aria-label="背景色 16進数"></span></label>
+      <label>文字色<span class="colorPair"><input type="color" id="txCol" value="#ffd700"><input type="text" class="hexIn" id="txHex" value="#FFD700" spellcheck="false" aria-label="文字色 16進数"></span></label>
       <label class="inline"><input type="checkbox" id="cutOn" checked> カット線（シアン実線）</label>
       <label class="inline"><input type="checkbox" id="fillOn" checked> 3セット分（オフで1セットだけ）</label>
     </div>
@@ -523,6 +525,32 @@ $("rotBtn").addEventListener("click", () => {
   cResetView();
 });
 cDraw();
+// 色の16進数入力：カラーピッカーと相互同期する
+function normHex(v) {
+  v = String(v).trim();
+  if (v && v[0] !== "#") v = "#" + v;
+  if (/^#[0-9a-fA-F]{3}$/.test(v)) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+  return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null;
+}
+function bindHex(colorId, hexId) {
+  const c = $(colorId), h = $(hexId);
+  if (!c || !h) return;
+  const sync = () => { h.value = c.value.toUpperCase(); };
+  sync();
+  c.addEventListener("input", sync);
+  c.addEventListener("change", sync);
+  h.addEventListener("input", () => {
+    const v = normHex(h.value);
+    if (v) { c.value = v; render(); }
+  });
+  h.addEventListener("change", () => {
+    const v = normHex(h.value);
+    h.value = v ? v.toUpperCase() : c.value.toUpperCase();
+    if (v) render();
+  });
+}
+bindHex("bgCol", "bgHex");
+bindHex("txCol", "txHex");
 ["nameIn","paperSel","bgCol","txCol","cutOn","fillOn","imgOn"]
   .forEach(id => { $(id).addEventListener("input", render); $(id).addEventListener("change", render); });
 $("printBtn").addEventListener("click", () => window.print());
