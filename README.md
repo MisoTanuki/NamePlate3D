@@ -10,9 +10,9 @@
 https://github.com/MisoTanuki/NamePlate3D/releases
 
 配布窓口（全部同じデータです）：
-- Printables: （公開したら URL）
-- MakerWorld: （公開したら URL）
-- Cults3D: （公開したら URL）
+- Printables: https://www.printables.com/model/1948418-nameplate3d-vrchat-style-wearable-nameplate
+- MakerWorld: https://makerworld.com/ja/models/3779163-nameplate3d-vrchat-style-wearable-nameplate
+- Cults3D: https://cults3d.com/ja/3d-moderu/fasshon/nameplate3d-vrchat-style-wearable-nameplate
 - BOOTH: https://tnkokp.booth.pm/items/8833001
 
 ## バージョン
