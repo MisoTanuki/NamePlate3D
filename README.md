@@ -13,7 +13,7 @@ https://github.com/MisoTanuki/NamePlate3D/releases
 - Printables: （公開したら URL）
 - MakerWorld: （公開したら URL）
 - Cults3D: （公開したら URL）
-- BOOTH: （公開したら URL）
+- BOOTH: https://tnkokp.booth.pm/items/8833001
 
 ## バージョン
 
