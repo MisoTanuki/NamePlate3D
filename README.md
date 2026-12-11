@@ -13,6 +13,7 @@ https://github.com/MisoTanuki/NamePlate3D/releases
 - Printables: https://www.printables.com/model/1948418-nameplate3d-vrchat-style-wearable-nameplate
 - MakerWorld: https://makerworld.com/ja/models/3779163-nameplate3d-vrchat-style-wearable-nameplate
 - Cults3D: https://cults3d.com/ja/3d-moderu/fasshon/nameplate3d-vrchat-style-wearable-nameplate
+- Thingiverse: https://www.thingiverse.com/thing:7449693
 - BOOTH: https://tnkokp.booth.pm/items/8833001
 
 ## バージョン
@@ -34,4 +35,5 @@ CC0 ではなく、独自の利用規約です。要点だけ：
 [CONTACT.md](CONTACT.md) にまとめています。
 
 ## 作者より
+
 初めて3Dモデル頑張りました。改善してくれる人募集中です。
