@@ -1,8 +1,10 @@
+<img width="8160" height="6120" alt="20261209_180735" src="https://github.com/user-attachments/assets/c2214033-643a-423f-a09b-9f8394388130" />
 # NamePlate3D
 
 三方向に向かうVRC向けのリアルネームプレート
 
-（完成写真をここに入れる）
+![Uploading 20261209_180735.jpg…]()
+
 
 ## ダウンロード
 
